@@ -72,6 +72,7 @@ export async function readForgeConfig(projectDir: string): Promise<ForgeConfig> 
 
 /** Write-input for createTicket; an internal supporting shape, not part of the canonical model. */
 export interface TicketDraft {
+  gates?: Ticket["gates"];
   type: TicketType;
   title: string;
   inputs: Record<string, string>;
@@ -109,7 +110,7 @@ export async function createTicket(
     // ticket.json is forward-compatible with the canonical model.
     attachments: [],
     checklist: [],
-    gates: [],
+    gates: draft.gates ?? [],
     planThenApprove: false,
     // Maintained by the run manager from Phase 2 (resume support).
     currentRunId: null,
@@ -147,7 +148,7 @@ export async function setTicketStatus(
   projectDir: string,
   ticketId: string,
   status: TicketStatus,
-  patch: Partial<Pick<Ticket, "branchName">> = {},
+  patch: Partial<Pick<Ticket, "branchName" | "currentRunId">> = {},
 ): Promise<Ticket> {
   const ticket = await readTicket(projectDir, ticketId);
   if (!ticket) throw new Error(`ticket not found: ${ticketId}`);

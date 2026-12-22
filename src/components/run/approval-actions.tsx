@@ -12,7 +12,7 @@ const ACTION_LABEL: Record<Action, string> = {
   reject: "Reject",
 };
 
-export function ApprovalActions({ ticketId }: { ticketId: string }): ReactElement {
+export function ApprovalActions({ ticketId, runId, tree, blocked }: { ticketId: string; runId: string | null; tree?: string; blocked: boolean }): ReactElement {
   const router = useRouter();
   const [pending, setPending] = useState<Action | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +21,14 @@ export function ApprovalActions({ ticketId }: { ticketId: string }): ReactElemen
     if (pending) return;
     setPending(action);
     setError(null);
-    const res = await fetch(`/api/tickets/${ticketId}/${action}`, { method: "POST" });
+    const res = await fetch(`/api/tickets/${ticketId}/${action}`, {
+      method: "POST", headers: { "x-review-run": runId ?? "", "x-review-tree": tree ?? "" },
+    }).catch(() => null);
+    if (!res) {
+      setError("Connection lost. Refresh to check the decision.");
+      setPending(null);
+      return;
+    }
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       setError(body.error ?? `request failed (${res.status})`);
@@ -44,7 +51,7 @@ export function ApprovalActions({ ticketId }: { ticketId: string }): ReactElemen
           <button
             key={action}
             type="button"
-            disabled={pending !== null}
+            disabled={pending !== null || (blocked && action === "approve")}
             onClick={() => void decide(action)}
             className="rounded-lg bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-900 disabled:opacity-50"
           >

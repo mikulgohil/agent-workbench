@@ -9,7 +9,7 @@ This is the correctness-critical reference for every Claude Agent SDK capability
 - Type signatures verified against the locally installed `@anthropic-ai/claude-agent-sdk@0.3.209` (`sdk.d.ts` and `sdk-tools.d.ts` in `se-agent-platform/node_modules`).
 - Where the two disagree, the installed `sdk.d.ts` wins for the pinned version; the doc says so inline.
 - Anything not verifiable from either source is explicitly marked **UNVERIFIED**.
-- Working reference for the minimal single-shot pattern: `/Users/mikulgohil/Developer/personal/portfolio/se-agent-platform/src/lib/engineering-agent/agent-sdk-model.ts`.
+- Working reference for the minimal single-shot pattern: `se-agent-platform/src/lib/engineering-agent/agent-sdk-model.ts`.
 
 ---
 

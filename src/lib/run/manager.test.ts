@@ -8,6 +8,7 @@ import { DEFAULT_FORGE_CONFIG } from "@/lib/forge/store";
 import { makeScratchDir } from "@/test/helpers";
 import { readLastRunState } from "./persist";
 import { readAuditEvents } from "@/lib/audit";
+import { commitAll } from "@/lib/git/worktree";
 import { runGate } from "@/lib/gates";
 import {
   findLatestRunForTicket,
@@ -23,6 +24,12 @@ const DEV = "Test Dev <dev@example.com>";
 
 // Mocked out so `startAgentRun` never touches a real git checkout: the
 // worktree lifecycle is exercised on its own in git/worktree.test.ts.
+vi.mock("@/lib/git/review", () => ({
+  currentHead: vi.fn().mockResolvedValue("base"),
+  stageRevision: vi.fn().mockResolvedValue({ head: "base", branch: "forge/mock-branch", tree: "checked" }),
+  reviewDiff: vi.fn().mockResolvedValue("+new"),
+}));
+
 vi.mock("@/lib/git/worktree", () => ({
   createWorktree: vi.fn().mockResolvedValue({ path: "/tmp/mock-worktree", branch: "forge/mock-branch" }),
   removeWorktree: vi.fn().mockResolvedValue(undefined),
@@ -621,6 +628,15 @@ describe("startAgentRun gate-feedback loop (mocked SDK + mocked gates, no real A
   afterEach(async () => {
     vi.restoreAllMocks();
     await cleanup();
+  });
+
+  it("leaves a passing patch uncommitted for the reviewer", async () => {
+    vi.mocked(commitAll).mockClear();
+    vi.mocked(runGate).mockResolvedValue(PASSED_GATE);
+    const handle = startAgentRun(dir, ticket, DEFAULT_FORGE_CONFIG);
+    await handle.done;
+    expect((await readTicket(dir, ticket.id))?.status).toBe("review");
+    expect(commitAll).not.toHaveBeenCalled();
   });
 
   it("runs iteration 1 automatically and completes when the fix passes", async () => {

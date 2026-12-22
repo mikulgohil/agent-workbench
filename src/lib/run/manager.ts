@@ -6,7 +6,8 @@ import { simulateRun } from "@/lib/sim/simulator";
 import { initialRunView, reduceRun } from "./reducer";
 import type { RunView } from "./reducer";
 import { isRealEngineAvailable } from "@/lib/engine";
-import { createWorktree, removeWorktree, commitAll, changedFiles } from "@/lib/git/worktree";
+import { currentHead, stageRevision, reviewDiff, type Revision } from "@/lib/git/review";
+import { createWorktree, removeWorktree, changedFiles } from "@/lib/git/worktree";
 import { startInstall, BashGate } from "@/lib/prepare";
 import { createPermissionBroker } from "@/lib/permission/broker";
 import { resolveBashCommand } from "@/lib/permission/allowlist";
@@ -33,6 +34,7 @@ export interface RunHandle {
   /** The canonical Run record (docs/blueprint/05-data-model.md). */
   run: Run;
   events: RunEvent[];
+  review?: { revision: Revision; diff: string; gates: Gate[]; issue: string | null };
   /** Derived projection for the Plan & Progress panel. */
   view: RunView;
   /** Resolves when the run has finished and the ticket status is updated. */
@@ -232,7 +234,8 @@ export function startAgentRun(projectDir: string, ticket: Ticket, config: ForgeC
         detail: "run started",
       });
 
-      void startInstall(worktreePath, config.packageManager).then((result) => {
+      const baseHead = await currentHead(worktreePath);
+      const install = startInstall(worktreePath, config.packageManager).then((result) => {
         bashGate.markReady();
         if (!result.ok) {
           applyEvent(record, {
@@ -244,7 +247,7 @@ export function startAgentRun(projectDir: string, ticket: Ticket, config: ForgeC
         }
       });
 
-      channel.push(ticket.inputs.prompt ?? ticket.title);
+      channel.push((ticket.inputs.prompt ?? ticket.title) + "\nLeave changes uncommitted for human review.");
 
       // Lazily imported so this module never pulls the Agent SDK into a
       // bundle that could reach a Client Component (Global Constraints).
@@ -368,7 +371,10 @@ export function startAgentRun(projectDir: string, ticket: Ticket, config: ForgeC
         sessionChannel.close();
       };
 
+      let revision: Revision;
       const runGatesOnce = async (gatesWorktreePath: string): Promise<Gate[]> => {
+        await install;
+        revision = await stageRevision(gatesWorktreePath);
         const gates: Gate[] = [];
         for (const gateName of ticket.gates) {
           const scriptName = config.scripts[gateName as keyof typeof config.scripts] ?? gateName;
@@ -464,27 +470,25 @@ export function startAgentRun(projectDir: string, ticket: Ticket, config: ForgeC
         lastGates = await runGatesOnce(worktreePath);
       }
 
-      // LOCKED DEVIATION (Phase 2 addendum): the blueprint routes the gate
-      // loop's exit through a run-pausing `awaiting-approval` terminal. That
-      // approval-lifecycle restructure is deferred to Phase 3; here every
-      // loop exit (fix passed, developer stopped, or cap reached) falls
-      // through to the existing Phase 2 completed/commit/review tail, with
-      // any still-failing gates shown as-is. `from` is record.view.state so
-      // a stop-at-checkpoint exit reports the accurate prior state.
-      applyEvent(record, { kind: "phase-change", seq: nextSeq(), at: nowIso(), from: record.view.state, to: "completed" });
-      await commitAll(worktreePath, `${ticket.type}: ${ticket.title}\n\nTicket: ${ticket.id}`);
+      // Execution is over. A separate human decision owns the commit.
+      const checked = revision!;
+      const diff = await reviewDiff(worktreePath, checked).catch(() => null);
+      let issue: string | null = null;
+      if (checked.head !== baseHead || checked.branch !== branch) issue = "Branch or HEAD moved during execution. Inspect the worktree.";
+      else if (diff === null || diff.length > 100_000 || diff.includes("Binary files ")) issue = "Large or binary changes require manual review in Git.";
+      else if (!diff) issue = "No changes to commit.";
+      record.review = { revision: checked, gates: lastGates, diff: diff?.slice(0, 100_000) ?? "", issue };
+      const previous = record.view.state;
       record.run = { ...record.run, endedAt: nowIso() };
       await appendRunState(projectDir, ticket.id, runId, {
-        state: record.run.state,
+        state: "completed",
         sessionId: record.run.sessionId,
         worktreePath: record.run.worktreePath,
         branch,
         iteration: record.run.iteration,
       });
 
-      // Write the sanitized, committed run summary exactly once, while the
-      // worktree still exists (changedFiles diffs it against the base
-      // branch). commandsRun is [] for now (see summary.ts KNOWN GAP).
+      // Persist the checked snapshot metadata before the terminal SSE event.
       const filesTouched = await changedFiles(worktreePath, config.baseBranch).catch((): FileTouch[] => []);
       await writeRunSummary(
         projectDir,
@@ -492,7 +496,7 @@ export function startAgentRun(projectDir: string, ticket: Ticket, config: ForgeC
         buildRunSummary({
           id: record.run.id,
           ticketId: record.run.ticketId,
-          state: record.run.state,
+          state: "completed",
           filesTouched,
           commandsRun: [],
           gates: lastGates,
@@ -504,7 +508,8 @@ export function startAgentRun(projectDir: string, ticket: Ticket, config: ForgeC
         }),
       );
 
-      await setTicketStatus(projectDir, ticket.id, "review", { branchName: branch });
+      await setTicketStatus(projectDir, ticket.id, "review", { branchName: branch, currentRunId: runId });
+      applyEvent(record, { kind: "phase-change", seq: nextSeq(), at: nowIso(), from: previous, to: "completed" });
     } catch (error) {
       const aborted = abortController.signal.aborted;
       if (aborted) {
@@ -557,7 +562,7 @@ export function startAgentRun(projectDir: string, ticket: Ticket, config: ForgeC
         }
       }
 
-      if (record.run.worktreePath) {
+      if (record.run.worktreePath && !record.review) {
         await removeWorktree(projectDir, record.run.worktreePath).catch(() => {});
       }
       try {

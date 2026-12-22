@@ -33,7 +33,7 @@ Server components read tickets from the forge store, and client components subsc
 - Never `git add -A` or `git add .`; stage named files and directories explicitly.
 - Phase 1 scope boundaries: project resolution is env-var based (`FORGE_PROJECT_DIR`) and the project picker UI is deferred; the "Needs Attention" sidebar group exists but stays empty until Phase 2 wires permission prompts and plan approvals into it; sidebar groups are computed in the UI from `TicketStatus` (plus `RunState` from Phase 2 on) and are never persisted; the domain word is "ticket" (persisted under `.forge/tickets/`) while the UI word is "task"; no real Agent SDK calls anywhere in this phase.
 
-All paths below are relative to the app repo root: `/Users/mikulgohil/Developer/work/horizontal/active/agent-workbench`.
+All paths below are relative to the app repo root: `./agent-workbench`.
 
 ---
 
@@ -61,7 +61,7 @@ export const APP_VERSION: string;
 - [ ] Scaffold into a temp subfolder because the repo root already contains `docs/`:
 
 ```bash
-cd /Users/mikulgohil/Developer/work/horizontal/active/agent-workbench
+cd ./agent-workbench
 pnpm dlx create-next-app@latest .scaffold --ts --app --tailwind --eslint --src-dir --use-pnpm --skip-install --yes
 ```
 

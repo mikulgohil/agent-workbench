@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "eval:review": "node src/lib/run/evaluate.mjs",
     "e2e": "playwright test"
   },
   "dependencies": {

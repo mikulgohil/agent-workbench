@@ -25,7 +25,7 @@ Adds to the Phase 1 stack: `@anthropic-ai/claude-agent-sdk` (pinned exact versio
 - **Never import the Agent SDK into a Client Component.** It spawns subprocesses; only server modules (route handlers, the run manager, server actions) may import `@anthropic-ai/claude-agent-sdk` (docs/blueprint/02-agent-sdk-guide.md section 10.1).
 - **`options.env`**: never set it unless spreading `process.env` first (section 10.2 of the SDK guide) - forgetting the spread strips `PATH`/`HOME`/`ANTHROPIC_API_KEY` from the subprocess.
 - Worktrees live at `~/.agent-workbench/worktrees/<project-hash>/<ticket-id>/`, entirely outside every target project repo (docs/blueprint/06-execution-model.md).
-- All paths below are relative to the app repo root: `/Users/mikulgohil/Developer/work/horizontal/active/agent-workbench`.
+- All paths below are relative to the app repo root: `./agent-workbench`.
 
 ---
 

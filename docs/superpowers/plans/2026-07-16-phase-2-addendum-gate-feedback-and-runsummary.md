@@ -31,7 +31,7 @@ Every task's requirements implicitly include this section.
 - **Surgical edits; match existing style.** Do not "improve" adjacent code. Do NOT touch `docs/progress-log.md`.
 - **Canonical domain model:** `docs/blueprint/05-data-model.md` is the single source of truth for every type. Copy the Gap 4 types VERBATIM from it.
 - **Never import the Agent SDK into a Client Component.** Only server modules touch `@anthropic-ai/claude-agent-sdk`.
-- All paths below are relative to the app repo root: `/Users/mikulgohil/Developer/work/horizontal/active/agent-workbench`.
+- All paths below are relative to the app repo root: `./agent-workbench`.
 - Test commands: `pnpm test` (vitest), `pnpm typecheck`, `pnpm lint`, `pnpm e2e` (Playwright).
 
 **Testing note (repo reality):** vitest runs with `environment: "node"` and `include: ["src/**/*.test.ts"]` (see `vitest.config.ts`). There is NO jsdom, NO `@testing-library`, and `.test.tsx` files are not even collected. Consequently this repo has ZERO React component render tests - `approval-actions.tsx` and `plan-progress-panel.tsx` are untested by design. Do NOT add jsdom/testing-library in this addendum (out of scope). UI logic that CAN be tested in node (the reducer) is unit-tested; the UI component itself is verified by the Manual Verification checklist, mirroring how the existing permission-prompt UI is covered.

@@ -1,149 +1,54 @@
 # Agent Workbench
 
-A localhost-per-project developer workbench built on the Claude Agent SDK.
+Review a coding agent’s changes before the workbench commits them. Each task gets a Git worktree, a diff, test results and an explicit decision.
 
-Create a task in plain language, watch an agent execute it in an isolated git worktree with real-time plan and progress visibility, review the diff and quality gates, and approve before anything is committed.
-Team standardization is the whole point: knowledge, checklists, templates, audit trails, and run summaries all live as plain files in a committed `.forge/` folder inside each target project repo - **git is the database.** No server to run, no database to host, nothing to sign into.
+**[Try the browser demo](https://mikulgohil.github.io/agent-workbench/)** · [Watch the 99-second walkthrough](https://mikulgohil.github.io/agent-workbench/walkthrough.mp4) · [Read the engineering case study](docs/review.md)
 
-> Built from scratch as an engineering exercise in agent orchestration, permission-gated tool use, and git-native state.
-> Design and prior-art (vibe-kanban) are credited in `docs/`.
+A checkout change promises free delivery from AED 200. Tests at AED 100 and AED 300 pass. At exactly AED 200 the customer still pays AED 15. Try the boundary, inspect the corrected code and decide which revision to accept.
 
----
+[![The delivery test at exactly AED 200 fails and approval is blocked](public/review/review.png)](https://mikulgohil.github.io/agent-workbench/)
 
-## Why this exists
+## What runs where
 
-Terminal coding agents are powerful but lonely: each developer runs them their own way, the work is invisible until a PR appears, quality checks are ad-hoc, and nothing a teammate learned yesterday reaches you today.
+| Mode | What happens | Requirements |
+| --- | --- | --- |
+| Browser exercise | Runs fixed checkout functions, compares results, applies the shared approval policy and exports a JSON review | Browser only, sample data, no model calls or Git writes |
+| Local simulator | Streams scripted progress through the Next.js application and records ticket decisions | Node, Git, pnpm and a scratch project |
+| Local SDK | Runs a Claude Agent SDK session in a worktree, executes project checks and lets the reviewer commit on the task branch | A trusted local project and a funded Anthropic key. Model usage can cost money. |
 
-Agent Workbench turns an agent from a personal terminal habit into a **team-standardized, reviewable workflow**, without adding infrastructure:
+## What I tested
 
-- **Visible** - see the agent plan and work step by step, live, instead of staring at a spinner.
-- **Safe** - the agent works in an isolated worktree; nothing touches your working tree, and nothing commits without your approval.
-- **Gated** - every non-allowlisted Bash command pauses for a real-time permission decision; quality gates run automatically and feed failures back to the agent for a bounded fix loop.
-- **Standardized** - knowledge, checklists, and templates are committed files, so the whole team inherits the same guardrails just by cloning the repo.
-- **Auditable** - every file-modifying action is appended to a committed audit log, and every run produces a sanitized, committed summary.
+- **When does a commit happen?** A regression test caught an automatic commit at the end of execution. [The integration suite](src/lib/run/decision.test.ts) now creates a real Git worktree, runs an npm test and checks the commit count and resulting tree. Agent output and dependency installation are fixtures.
+- **What if the code changes after testing?** The workbench checks the branch, parent, staged tree and working files again. A mismatch blocks approval. Rejection leaves the changes available in the worktree.
+- **How much do the tests catch?** In a [small reproducible exercise](docs/evaluation.json), basic tests detected 3 of 12 deliberately faulty functions. Adding boundary cases raised that to 11. The missed refund case is documented in the [case study](docs/review.md). These counts apply only to the supplied examples.
 
----
+## Run the local simulator
 
-## Key features
+Use Node 22 or 24, pnpm and Git. Start from a fresh clone. The empty key selects the simulator.
 
-- **Prompt-to-task** creation with a live kanban of runs (Needs Attention / Running / Review / Idle).
-- **Real Agent SDK execution** in isolated `git worktree`s, with full session parity to terminal Claude Code (project `CLAUDE.md`, `.claude/skills/`, configured MCP servers) plus `.forge/` knowledge on top.
-- **Real-time streaming** of the run over SSE: plan/todos, tool calls, messages, cost, and phase transitions.
-- **Permission-gated Bash** - an allowlist from `.forge/config.json`, with a real-time approve / always-allow / deny prompt in the UI for anything else, and every decision audited.
-- **Quality gates with a feedback loop** - configured scripts (typecheck, lint, test, ...) run after the agent; on failure the agent is resumed with the failure output fed back, up to 3 fix iterations, with a projected-cost checkpoint before the second attempt.
-- **Interrupt, steer, and resume-detection** for live runs.
-- **Approve / reject** - the app's own commit is the sole authority for what lands on a `forge/<slug>` branch; nothing is committed to your tree without a decision.
-- **Cost tracking** per run, accumulated across the whole fix loop.
-- **Sanitized, committed run summaries** (`RunSummary`) plus a gitignored full local transcript - split so the committed half never contains file contents or diffs.
-- **Deterministic simulator seam** - the entire UI, reducer, SSE pipeline, and E2E suite run fully offline and token-free, so tests and demos never spend money.
-
----
-
-## How it works
-
-```
-Your terminal ──> pnpm dev (Next.js App Router, localhost)
-                      │
-                      ▼
-        FORGE_PROJECT_DIR ──> a target git repo
-                      │
-                      ├── .forge/            (committed - the "database")
-                      │     ├── config.json        gates, allowlist, scripts
-                      │     ├── tickets/<id>/       ticket + committed run summaries
-                      │     ├── knowledge/          lessons, project facts
-                      │     ├── audit/<YYYY-MM>.jsonl   append-only audit log
-                      │     └── local/runs/         full transcripts (gitignored)
-                      │
-                      └── worktrees/<ticket>/  (isolated checkout the agent works in)
+```sh
+pnpm install --frozen-lockfile
+scratch="$(mktemp -d)"
+git init -q -b main "$scratch"
+ANTHROPIC_API_KEY='' FORGE_PROJECT_DIR="$scratch" pnpm dev --hostname 127.0.0.1
 ```
 
-- **No database, no backend service.** All shared state is plain files under `.forge/`, versioned and synced through git alongside the code it describes.
-- **The engine seam** (`isRealEngineAvailable()`) picks the real `@anthropic-ai/claude-agent-sdk` engine when an `ANTHROPIC_API_KEY` is present, and the deterministic simulator otherwise - both emit the identical `RunEvent` protocol, so nothing downstream knows or cares which ran.
-- **Isolation by worktree** - each ticket runs in its own `git worktree` on a `forge/<slug>` branch, so concurrent tickets never touch each other or your working tree.
+Open [localhost:3000](http://127.0.0.1:3000). Enter a task and watch its events arrive over server-sent events. The standalone checkout exercise is also available at [/review/index.html](http://127.0.0.1:3000/review/index.html).
 
----
+For SDK mode, configure the key privately in your environment, point `FORGE_PROJECT_DIR` at a trusted repository and omit the empty key above. Configure its base branch, package manager and test script in `.forge/config.json`. New tasks use the test gate. A missing script blocks approval. The app can feed failures back up to three times, with a projected cost and a stop option before retry two.
 
-## Use cases
+**Local trust boundary.** This is a single-developer tool. Keep it on localhost. Worktrees separate files. They do not sandbox commands, hooks or installs. Review the target project's scripts before use. Check `.forge/` for prompts, identities, command output and other private material before sharing anything. Pushing and merging remain manual.
 
-- **Standardize a team's frontend component work** - the flagship flow (planned Phase 4): a Figma node in, a mapped design-system component + Storybook story + passing gates out, visually compared against the design, one click to approve.
-- **Delegate well-scoped tickets** - "add validation to this form", "extract this hook", "write tests for this module" - and review the result as a diff instead of pair-driving the terminal.
-- **Onboard the agent to your standards once** - put conventions in `.forge/knowledge/` and a checklist in the template; every developer's runs inherit them from the repo.
-- **Keep an audit trail** - for teams that need to show who changed what, when, and why an agent touched a file, without bolting on separate tooling.
-- **Run quality-gated fixes** - point it at a failing gate and let the bounded feedback loop attempt a fix, with a cost checkpoint so it never runs away.
-- **Demo agent workflows safely** - the simulator gives a pixel-identical, deterministic, zero-cost run for demos, tests, and CI.
+## Verify it
 
----
-
-## Getting started
-
-```bash
-pnpm install
-
-# Offline demo mode - deterministic simulator, no API key, no spend:
-FORGE_PROJECT_DIR=<any scratch git repo> pnpm dev
-# open http://localhost:3000 and type a task into the prompt box
-
-# Real execution - spends real Anthropic credits, so run it yourself, present:
-FORGE_PROJECT_DIR=<your project> ANTHROPIC_API_KEY=sk-ant-... pnpm dev
+```sh
+pnpm eval:review
+pnpm test
+pnpm typecheck
+pnpm lint
+pnpm build
+pnpm exec playwright install chromium
+pnpm e2e
 ```
 
-`FORGE_PROJECT_DIR` points the workbench at the target repo it should operate on.
-With no `ANTHROPIC_API_KEY`, runs use the simulator; with a key, runs spawn real Agent SDK sessions.
-
-Quality commands:
-
-```bash
-pnpm test        # vitest unit suite (offline)
-pnpm typecheck   # tsc --noEmit
-pnpm lint        # eslint
-pnpm e2e         # Playwright smoke (offline, simulator-driven)
-```
-
----
-
-## Roadmap
-
-The product is planned in five independently-demoable phases (`docs/blueprint/08-roadmap.md`).
-The real-execution core is complete and merged; the review, Figma, and knowledge surfaces are next.
-
-| Phase | Scope | Status |
-|---|---|---|
-| **1 - Shell + state + simulator** | Kanban shell, `.forge/` state model, deterministic simulator, live SSE Plan & Progress panel, review loop | ✅ **Done** |
-| **2 - Real execution core** | Agent SDK sessions in worktrees, permission-gated Bash, real SSE streaming, interrupt / steer / resume, cost tracking, audit log, gate-feedback loop, sanitized run summaries | ✅ **Done** |
-| **3 - Review surfaces** | In-app diff viewer, Storybook-in-worktree, template checklists, audit page, run inspector, open-in-editor | ⏳ Planned |
-| **4 - Figma workflow** | Figma snapshot at ticket creation, `design-system.json` mapping, the figma-to-component template, plan-then-approve, visual compare | ⏳ Planned |
-| **5 - Knowledge + chat** | Auto-learning with provenance, unrestricted global chat with the same gating, chat auto-tickets, QA handover packs, file explorer | ⏳ Planned |
-
-Known follow-ups carried forward (documented, not blocking): a template system that unlocks plan-then-approve and the command-vs-heuristic gate split; populating `RunSummary.commandsRun`; auditing worktree removal; a real resume-across-restart for a paused run.
-See the per-phase plans in `docs/superpowers/plans/` and the "Known gaps" sections there.
-
----
-
-## Tech stack
-
-- **Next.js** (App Router) + **React 19** + **TypeScript** (strict).
-- **Tailwind CSS v4**.
-- **pnpm**.
-- **`@anthropic-ai/claude-agent-sdk`** (pinned) for real execution.
-- **vitest** for unit tests, **Playwright** (CLI) for E2E.
-- No database, no ORM, no backend service - state is files, synced through git.
-
----
-
-## Project layout & docs
-
-| Where | What |
-|---|---|
-| `src/` | The Next.js app: run manager, engine seam, permission broker, gates, `.forge/` store, UI |
-| `docs/specs/` | The approved v1 product spec (source of truth) |
-| `docs/blueprint/` | The full pre-coding documentation pack - start at `00-overview.md`; roadmap is `08-roadmap.md` |
-| `docs/research/` | Prior-art report and the worktree install-cost spike |
-| `docs/superpowers/plans/` | Step-level TDD implementation plans, one per phase |
-| `docs/progress-log.md` | Session-by-session log of what was built and why |
-
----
-
-## Status
-
-Phases 1 and 2 (including the gate-feedback loop and run summaries) are implemented, reviewed, and merged to `main`; the full offline suite is green.
-The one piece exercised only against mocks is a live, funded-key end-to-end run of the gate-feedback loop - the automated suite covers its logic against the deterministic simulator and a mocked SDK.
+The offline checks cover real Git operations, a deterministic agent fixture and the browser exercise. A funded model session remains unverified in this release. A restart during review needs manual inspection of the local worktree. The [implementation notes](docs/progress-log.md), [original design](docs/blueprint/00-overview.md) and [prior art including Vibe Kanban and Crystal](docs/research/2026-07-15-prior-art-vibe-kanban-crystal.md) document how the project evolved.

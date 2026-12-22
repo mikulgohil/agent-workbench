@@ -1,7 +1,7 @@
 # Vibe Kanban learnings - what to steal, what to avoid
 
 Date: 2026-07-15.
-Source: hands-on code reading of the full Vibe Kanban clone at `/Users/mikulgohil/Developer/learning/experiments/vibe-kanban` (Apache-2.0, frozen since 2026-04-24; see `docs/research/2026-07-15-prior-art-vibe-kanban-crystal.md`).
+Source: hands-on code reading of the full Vibe Kanban clone at `vibe-kanban` (Apache-2.0, frozen since 2026-04-24; see `docs/research/2026-07-15-prior-art-vibe-kanban-crystal.md`).
 Every claim below cites an exact file path in the clone.
 Nothing in the clone was modified.
 

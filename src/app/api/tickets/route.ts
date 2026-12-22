@@ -25,7 +25,7 @@ export async function POST(req: Request): Promise<Response> {
   try {
     const projectDir = getProjectDir();
     await initForge(projectDir);
-    const ticket = await createTicket(projectDir, draft, await resolveIdentity(projectDir));
+    const ticket = await createTicket(projectDir, { ...draft, gates: ["test"] }, await resolveIdentity(projectDir));
     const handle = startRun(projectDir, ticket, await readForgeConfig(projectDir), { delayMs: getSimDelayMs() });
     return Response.json({ ticketId: ticket.id, runId: handle.run.id }, { status: 201 });
   } catch (error) {

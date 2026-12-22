@@ -1,0 +1,144 @@
+{
+  "seeded": 12,
+  "basicCaught": 3,
+  "fullCaught": 11,
+  "controls": 3,
+  "falseAlarms": 0,
+  "rows": [
+    {
+      "rule": "delivery",
+      "label": "Strict threshold",
+      "basicFailures": [],
+      "fullFailures": [
+        20000
+      ]
+    },
+    {
+      "rule": "delivery",
+      "label": "One fil early",
+      "basicFailures": [],
+      "fullFailures": [
+        19999
+      ]
+    },
+    {
+      "rule": "delivery",
+      "label": "Old threshold",
+      "basicFailures": [],
+      "fullFailures": [
+        20000,
+        20001
+      ]
+    },
+    {
+      "rule": "delivery",
+      "label": "Fee in dirhams",
+      "basicFailures": [
+        10000
+      ],
+      "fullFailures": [
+        10000,
+        19999,
+        0
+      ]
+    },
+    {
+      "rule": "delivery",
+      "label": "Control",
+      "basicFailures": [],
+      "fullFailures": []
+    },
+    {
+      "rule": "discount",
+      "label": "Cap one fil low",
+      "basicFailures": [],
+      "fullFailures": [
+        37500,
+        37501,
+        37505
+      ]
+    },
+    {
+      "rule": "discount",
+      "label": "No cap",
+      "basicFailures": [],
+      "fullFailures": [
+        37505
+      ]
+    },
+    {
+      "rule": "discount",
+      "label": "Rounds up",
+      "basicFailures": [],
+      "fullFailures": [
+        37499,
+        4
+      ]
+    },
+    {
+      "rule": "discount",
+      "label": "Wrong rate",
+      "basicFailures": [
+        10000,
+        30000
+      ],
+      "fullFailures": [
+        10000,
+        30000,
+        37499,
+        4
+      ]
+    },
+    {
+      "rule": "discount",
+      "label": "Control",
+      "basicFailures": [],
+      "fullFailures": []
+    },
+    {
+      "rule": "refund",
+      "label": "Subtract twice",
+      "basicFailures": [
+        15000
+      ],
+      "fullFailures": [
+        15000,
+        21999,
+        22000,
+        22001,
+        30000
+      ]
+    },
+    {
+      "rule": "refund",
+      "label": "Ignore prior refund",
+      "basicFailures": [],
+      "fullFailures": [
+        22001,
+        30000
+      ]
+    },
+    {
+      "rule": "refund",
+      "label": "One fil short",
+      "basicFailures": [],
+      "fullFailures": [
+        22000,
+        22001,
+        30000
+      ]
+    },
+    {
+      "rule": "refund",
+      "label": "Oversized request resets cap",
+      "basicFailures": [],
+      "fullFailures": []
+    },
+    {
+      "rule": "refund",
+      "label": "Control",
+      "basicFailures": [],
+      "fullFailures": []
+    }
+  ]
+}
