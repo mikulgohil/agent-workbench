@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Agent Workbench · Review a checkout patch</title>
+  <meta name="description" content="Can a passing test hide a delivery charge? Review the diff, test an exact basket amount and make the approval decision. An interactive engineering case study by Mikul Gohil.">
+  <meta property="og:title" content="Agent Workbench · Would you approve this patch?">
+  <meta property="og:description" content="Review a checkout change, catch a delivery fee and decide which patch to trust.">
+  <meta property="og:image" content="https://mikulgohil.github.io/agent-workbench/review.png">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="brand" href="./"><img alt="" src="mark.svg" width="28" height="28"> Agent Workbench</a>
+  <nav><a href="#evidence">Evaluation</a><a href="https://github.com/mikulgohil/agent-workbench">GitHub ↗</a></nav>
+</div></header>
+<main class="wrap">
+ <div class="heading">
+  <div class="eyebrow"><span>Interactive review</span> / Sample checkout</div>
+  <h1>Would you approve this patch?</h1>
+  <p>The basic tests pass. Check what happens right at the limit before you decide.</p>
+  <a class="jump" href="#checks">Go to the checks ↓</a>
+ </div>
+ <noscript>This interactive review needs JavaScript. <a href="https://github.com/mikulgohil/agent-workbench">Read the source and evaluation</a>.</noscript>
+ <div id="lab">
+  <div class="choices" aria-label="Checkout rule" role="group" id="rules"></div>
+  <div class="surface">
+    <div class="columns">
+      <section class="left">
+        <div class="eyebrow" id="revision"></div>
+        <h2 id="issue"></h2><p id="rule"></p>
+        <div class="code"><div class="filename"><span id="file"></span> <span>Amount in fils</span></div>
+          <pre id="diff"></pre>
+        </div>
+        <div class="probe">
+          <div class="bar"><label for="amount" id="field"></label><output for="amount" id="amountLabel"></output></div>
+          <input id="amount" type="range" min="-100" max="100" step="1" value="0">
+          <div class="bar scale" id="scale"></div>
+          <div class="bar outcome" id="probeResult" aria-live="polite"></div>
+        </div>
+      </section>
+      <section class="right" id="checks">
+        <div class="bar"><h2>Test results</h2><span class="mono" id="count"></span></div>
+        <table><thead><tr><th id="inputName">Basket</th><th>Expected</th><th>Actual</th><th><span class="sr">Result</span></th></tr></thead><tbody id="results"></tbody></table>
+        <div id="decision" role="status" aria-live="polite"></div>
+        <div class="buttons"><button id="mainAction"></button><button class="secondary" id="otherAction">Reject</button></div>
+        <div id="links"></div>
+      </section>
+    </div>
+    <div class="under">Runs in your browser with sample patches. No live model, Git changes or uploads.</div>
+  </div>
+ </div>
+ <section id="evidence">
+  <div class="eyebrow">Engineering notes / 01</div>
+  <h2>What the extra tests caught</h2>
+  <p>This page runs the same checks against twelve deliberately faulty functions and three correct versions of the checkout rules.</p>
+  <div class="stats" id="stats"></div>
+  <details><summary>Inspect all 15 results</summary><div id="matrix"></div></details>
+  <p id="limit"></p>
+  <p><a href="https://github.com/mikulgohil/agent-workbench/blob/main/docs/review.md">Read the case study and reproduce the results ↗</a></p>
+ </section>
+ <section class="explain">
+  <div class="eyebrow">Engineering notes / 02</div>
+  <h2>Where the human comes in</h2>
+  <p>The browser example and the local app use the same approval rule. A patch needs a passing result for every required check. If the code changes, the old results no longer count.</p>
+  <p>On your machine, the app puts each task in a separate Git worktree. It shows a diff and checks the revision again when you approve. Only the local app can create a Git commit.</p>
+ </section>
+</main>
+<footer class="bar wrap"><a href="https://www.mikul.me">Mikul Gohil ↗</a><a href="#lab">Back to review ↑</a></footer>
+<script type="module" src="app.mjs"></script>
+</body></html>
